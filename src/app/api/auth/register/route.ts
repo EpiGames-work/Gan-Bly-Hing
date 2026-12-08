@@ -2,6 +2,7 @@ import { type NextRequest, NextResponse } from "next/server";
 import { hashPassword } from "@/libs/auth/password";
 import { createUser } from "@/libs/auth/user";
 import { canRegisterWith, validateRegisterInfo } from "@/libs/auth/validate";
+import { sendVerificationEmail } from "@/libs/auth/verification";
 import { HttpStatus, HttpStatusMsg } from "@/libs/http";
 
 export async function POST(req: NextRequest) {
@@ -29,7 +30,7 @@ export async function POST(req: NextRequest) {
 
         const user = await createUser(email, username, password);
 
-        // TODO: send mail hre
+        await sendVerificationEmail(user.id, user.email);
 
         return NextResponse.json(
             {
