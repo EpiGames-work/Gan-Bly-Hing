@@ -1,12 +1,12 @@
 import { appUrl } from "@/libs/appUrl";
 import {
-    ACCOUNT_CONFIRM_API_ROUTE,
     ACCOUNT_CONFIRM_SUBJECT,
     TOKEN_DURATION_MS,
 } from "@/libs/auth/auth.config";
 import { generateToken } from "@/libs/auth/session";
 import { db } from "@/prisma/db";
 import { sendMail } from "../smtp/smtp";
+import { ACCOUNT_CONFIRM_API_ROUTE } from "./auth.api";
 
 export async function deleteVerificationToken(token: string) {
     return await db.orm.public.VerificationToken.whereUnique({

@@ -11,5 +11,4 @@ export const USERNAME_REGEXP = /^[a-zA-Z0-9_]{3,20}$/;
 export const EMAIL_REGEXP =
     /^(?=.{1,254}$)[a-zA-Z0-9_%+-]+(\.[a-zA-Z0-9_%+-]+)*@[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(\.[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*\.[a-zA-Z]{2,}$/;
 
-export const ACCOUNT_CONFIRM_API_ROUTE = "/api/auth/confirmation";
 export const ACCOUNT_CONFIRM_SUBJECT = "Account confirmation";
