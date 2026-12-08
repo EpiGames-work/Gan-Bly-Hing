@@ -1,5 +1,4 @@
 import { type NextRequest, NextResponse } from "next/server";
-import { hashPassword } from "@/libs/auth/password";
 import { createUser } from "@/libs/auth/user";
 import { canRegisterWith, validateRegisterInfo } from "@/libs/auth/validate";
 import { sendVerificationEmail } from "@/libs/auth/verification";
@@ -41,7 +40,7 @@ export async function POST(req: NextRequest) {
             },
             { status: HttpStatus.OK },
         );
-    } catch (e) {
+    } catch (_e) {
         return NextResponse.json(
             { error: HttpStatusMsg.INTERNAL_SERVER_ERROR },
             { status: HttpStatus.BAD_GATEWAY },
