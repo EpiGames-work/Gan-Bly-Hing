@@ -4,7 +4,7 @@ import { MINIMUM_PASSWORD_LENGTH } from "@/libs/auth/auth.config";
 export function isPasswordValid(password: unknown): password is string {
     return (
         typeof password === "string" &&
-        password.length > MINIMUM_PASSWORD_LENGTH
+        password.length >= MINIMUM_PASSWORD_LENGTH
     );
 }
 

@@ -22,7 +22,7 @@ export async function POST(req: NextRequest) {
 
         if (rError) {
             return NextResponse.json(
-                { error: error },
+                { rError: error },
                 { status: HttpStatus.BAD_REQUEST },
             );
         }
