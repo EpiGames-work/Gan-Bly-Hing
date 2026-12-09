@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import { type ReactNode, Suspense } from "react";
 import { CurrentUserProvider } from "@/providers/CurrentUserProvider";
 import "./globals.css";
+import { AuthNav } from "@/components/auth/AuthNav";
 import Footer from "@/components/Footer";
 import Header from "@/components/Header";
 
@@ -48,7 +49,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <body className="min-h-full flex flex-col font-sans">
                 <Suspense fallback={<Prerendered />}>
                     <CurrentUserProvider>
-                        <Prerendered>{children}</Prerendered>
+                        <Prerendered nav={<AuthNav />}>{children}</Prerendered>
                     </CurrentUserProvider>
                 </Suspense>
             </body>
