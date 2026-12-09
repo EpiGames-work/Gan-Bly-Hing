@@ -30,9 +30,7 @@ export function useAuthRequest<TBody, TData>(url: string) {
     const [status, setStatus] = useState<number | null>(null);
     const controllerRef = useRef<AbortController | null>(null);
 
-    useEffect(() => {
-        controllerRef.current?.abort();
-    }, []);
+    useEffect(() => () => controllerRef.current?.abort(), []);
 
     const run = useCallback(
         async (body?: TBody): Promise<AuthRequestResult<TData>> => {
