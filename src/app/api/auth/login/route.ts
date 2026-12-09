@@ -52,7 +52,7 @@ export async function POST(req: NextRequest) {
         });
 
         return res;
-    } catch (e) {
+    } catch (_e) {
         return NextResponse.json(
             { error: HttpStatusMsg.INTERNAL_SERVER_ERROR },
             { status: HttpStatus.INTERNAL_SERVER_ERROR },
