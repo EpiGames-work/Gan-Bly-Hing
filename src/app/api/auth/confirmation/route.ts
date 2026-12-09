@@ -1,42 +1,41 @@
 import { type NextRequest, NextResponse } from "next/server";
-import { TOKEN_COOKIE_NAME } from "@/libs/auth/auth.config";
+import {
+    type ConfirmationFailure,
+    TOKEN_COOKIE_NAME,
+} from "@/libs/auth/auth.config";
 import { confirmUser } from "@/libs/auth/user";
 import {
     deleteVerificationToken,
     getVerificationToken,
 } from "@/libs/auth/verification";
-import { HttpStatus } from "@/libs/http";
+
+function redirectToLogin(req: NextRequest, reason?: ConfirmationFailure) {
+    const url = new URL("/login", req.url);
+    url.searchParams.set("confirmed", reason ? "false" : "true");
+    if (reason) {
+        url.searchParams.set("reason", reason);
+    }
+    return NextResponse.redirect(url);
+}
 
 export async function GET(req: NextRequest) {
-    const { searchParams } = new URL(req.url);
-    const token = searchParams.get(TOKEN_COOKIE_NAME);
+    const token = req.nextUrl.searchParams.get(TOKEN_COOKIE_NAME);
+    if (!token) return redirectToLogin(req, "missing");
 
-    if (!token) {
-        return NextResponse.json(
-            { error: "No token provided" },
-            { status: HttpStatus.BAD_REQUEST },
-        );
-    }
+    try {
+        const verificationToken = await getVerificationToken(token);
+        if (!verificationToken) return redirectToLogin(req, "invalid");
 
-    const verificationToken = await getVerificationToken(token);
+        if (verificationToken.expiresAt < new Date()) {
+            await deleteVerificationToken(token);
+            return redirectToLogin(req, "expired");
+        }
 
-    if (!verificationToken) {
-        return NextResponse.json(
-            { error: "Invalid/Expired token" },
-            { status: HttpStatus.BAD_REQUEST },
-        );
-    }
-
-    if (verificationToken.expiresAt < new Date()) {
+        await confirmUser(verificationToken.userId);
         await deleteVerificationToken(token);
-        return NextResponse.json(
-            { error: "Expired token" },
-            { status: HttpStatus.BAD_REQUEST },
-        );
+
+        return redirectToLogin(req);
+    } catch (_e) {
+        return redirectToLogin(req, "invalid");
     }
-
-    await confirmUser(verificationToken.userId);
-    await deleteVerificationToken(token);
-
-    return NextResponse.redirect(new URL("/login?confirmed=true", req.url));
 }

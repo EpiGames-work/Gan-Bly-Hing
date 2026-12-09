@@ -14,7 +14,7 @@ type UseLogoutOptions = {
 export function useLogout({ redirectTo, onSuccess }: UseLogoutOptions = {}) {
     const router = useRouter();
     const { setUser } = useAuth();
-    const { run, isPending, error, reset } = useAuthRequest<undefined, unknown>(
+    const { run, isPending, error } = useAuthRequest<undefined, unknown>(
         ACCOUNT_LOGOUT_API_ROUTE,
     );
 

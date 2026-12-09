@@ -2,6 +2,6 @@
 
 import { useSearchParams } from "next/navigation";
 
-export function useAccountonfirmed() {
+export function useAccountConfirmed() {
     return useSearchParams().get("confirmed") === "true";
 }
