@@ -1,21 +1,42 @@
 // use prisma-8
 
-model User {
-  id        Int      @id @default(autoincrement())
-  email     String   @unique
-  username  String?
-  name      String?
-  posts     Post[]
-  createdAt TimestamptzString @default(now())
-  updatedAt temporal.updatedAtString()
+native_enum UserRole {
+  ADMIN     = "ADMIN"
+  PLAYER    = "PLAYER"
+  SPECTATOR = "SPECTATOR"
 }
 
-model Post {
-  id        Int      @id @default(autoincrement())
-  title     String
-  content   String?
-  author    User     @relation(fields: [authorId], references: [id])
-  authorId  Int
-  createdAt TimestamptzString @default(now())
-  updatedAt temporal.updatedAtString()
+model User {
+  id                  String                        @id @onCreate(cuid(2))
+  email               String                        @unique
+  username            String                        @unique
+  role                pg.enum(UserRole)             @default("SPECTATOR")
+  passwordHash        String
+  confirmed           Boolean                       @default(false)
+  deletionScheduledAt DateTime(storage: timestamp)?
+  createdAt           DateTime(storage: timestamp)  @default(now())
+  updatedAt           temporal.UpdatedAt
+
+  sessions          Session[]
+  verificationToken VerificationToken[]
+
+  @@index([deletionScheduledAt])
+}
+
+model Session {
+  id        String                       @id @onCreate(cuid(2))
+  token     String                       @unique
+  userId    String
+  user      User                         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime(storage: timestamp)
+  createdAt DateTime(storage: timestamp) @default(now())
+}
+
+model VerificationToken {
+  id        String                       @id @onCreate(cuid(2))
+  token     String                       @unique
+  userId    String
+  user      User                         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime(storage: timestamp)
+  createdAt DateTime(storage: timestamp) @default(now())
 }
