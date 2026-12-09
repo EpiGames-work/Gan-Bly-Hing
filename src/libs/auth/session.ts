@@ -1,4 +1,5 @@
-import { randomBytes } from "crypto";
+import { randomBytes } from "node:crypto";
+import { io } from "next/cache";
 import { cookies } from "next/headers";
 import {
     SESSION_COOKIE_NAME,
@@ -26,6 +27,8 @@ export async function deleteSession(token: string) {
 }
 
 export async function getSessionUser(token: string) {
+    await io();
+
     const session = await db.orm.public.Session.whereUnique({ token })
         .include("user")
         .first();
