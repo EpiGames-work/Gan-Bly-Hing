@@ -3,6 +3,8 @@ import { Geist, Geist_Mono } from "next/font/google";
 import { type ReactNode, Suspense } from "react";
 import { CurrentUserProvider } from "@/providers/CurrentUserProvider";
 import "./globals.css";
+import Footer from "@/components/Footer";
+import Header from "@/components/Header";
 
 const geistSans = Geist({
     variable: "--font-geist-sans",
@@ -28,9 +30,11 @@ function Prerendered({
 }) {
     return (
         <>
+            <Header nav={nav} />
             <main className="flex flex-1 flex-col items-center justify-center bg-zinc-50 px-4 py-12 dark:bg-black">
                 {children}
             </main>
+            <Footer />
         </>
     );
 }
