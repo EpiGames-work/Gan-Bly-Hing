@@ -2,6 +2,7 @@ import { type NextRequest, NextResponse } from "next/server";
 import { SESSION_COOKIE_NAME } from "@/libs/auth/auth.config";
 import { getUserFromEmail } from "@/libs/auth/email";
 import { verifyPassword } from "@/libs/auth/password";
+import { toPublicUser } from "@/libs/auth/publicUser";
 import { createSession } from "@/libs/auth/session";
 import { validateLogin } from "@/libs/auth/validate";
 import { HttpStatus, HttpStatusMsg } from "@/libs/http";
@@ -38,10 +39,9 @@ export async function POST(req: NextRequest) {
 
         const { token, expiresAt } = await createSession(user.id);
 
-        const res = NextResponse.json(
-            { id: user.id, email: user.email, username: user.username },
-            { status: HttpStatus.OK },
-        );
+        const res = NextResponse.json(toPublicUser(user), {
+            status: HttpStatus.OK,
+        });
 
         res.cookies.set(SESSION_COOKIE_NAME, token, {
             httpOnly: true,

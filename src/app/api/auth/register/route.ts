@@ -1,4 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server";
+import { toPublicUser } from "@/libs/auth/publicUser";
 import { createUser } from "@/libs/auth/user";
 import { canRegisterWith, validateRegisterInfo } from "@/libs/auth/validate";
 import { sendVerificationEmail } from "@/libs/auth/verification";
@@ -22,7 +23,7 @@ export async function POST(req: NextRequest) {
 
         if (rError) {
             return NextResponse.json(
-                { rError: error },
+                { rror: error },
                 { status: HttpStatus.BAD_REQUEST },
             );
         }
@@ -33,9 +34,7 @@ export async function POST(req: NextRequest) {
 
         return NextResponse.json(
             {
-                id: user.id,
-                email: user.email,
-                username: user.username,
+                ...toPublicUser(user),
                 message: "You may need to confirm your account.",
             },
             { status: HttpStatus.OK },
