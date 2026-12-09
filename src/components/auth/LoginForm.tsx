@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import type { FormEvent } from "react";
+import { ConfirmationNotice } from "@/components/auth/ConfirmationNotice";
+import { Alert } from "@/components/ui/Alert";
+import { Button } from "@/components/ui/Button";
+import { PasswordField } from "@/components/ui/PasswordField";
+import { TextField } from "@/components/ui/TextField";
 import { useLogin } from "@/hooks/auth/useLogin";
-import { Alert } from "../ui/Alert";
-import { Button } from "../ui/Button";
-import { TextField } from "../ui/TextField";
-import { ConfirmationNotice } from "./ConfirmationNotice";
 
 export function LoginForm() {
     const { login, isPending, error, needsConfirmation } = useLogin({
@@ -42,10 +43,9 @@ export function LoginForm() {
                 autoComplete="email"
                 required
             />
-            <TextField
+            <PasswordField
                 label="Password"
                 name="password"
-                type="password"
                 autoComplete="current-password"
                 required
             />

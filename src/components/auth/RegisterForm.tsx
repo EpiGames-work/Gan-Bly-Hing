@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import type { FormEvent } from "react";
+import { Alert } from "@/components/ui/Alert";
+import { Button } from "@/components/ui/Button";
+import { PasswordField } from "@/components/ui/PasswordField";
+import { TextField } from "@/components/ui/TextField";
 import { useRegister } from "@/hooks/auth/useRegister";
 import { MINIMUM_PASSWORD_LENGTH } from "@/libs/auth/auth.config";
-import { Alert } from "../ui/Alert";
-import { Button } from "../ui/Button";
-import { TextField } from "../ui/TextField";
 
 export function RegisterForm() {
     const { register, isPending, error, registered } = useRegister();
@@ -52,7 +53,6 @@ export function RegisterForm() {
                 pattern="^[a-zA-Z0-9_]+"
                 hint="3-20 characters, letters, numbers, and _ only"
             />
-
             <TextField
                 label="Email"
                 name="email"
@@ -60,11 +60,9 @@ export function RegisterForm() {
                 autoComplete="email"
                 required
             />
-
-            <TextField
+            <PasswordField
                 label="Password"
                 name="password"
-                type="password"
                 autoComplete="new-password"
                 required
                 minLength={MINIMUM_PASSWORD_LENGTH}
