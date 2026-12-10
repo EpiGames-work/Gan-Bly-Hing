@@ -1,40 +1,40 @@
-# ADR 0002 — Modèle de données du cœur métier EPIck’em
+# ADR 0002 — EPIck’em Core Business Data Model
 
 - Status: In Progress
 - Date: 2026-11-12
 
-## Contexte
+## Context
 
-Le produit central de EPIck’em repose sur une logique de tournoi et de pronostics. Il faut donc modéliser les objets métiers suivants :
+The core of EPIck’em is built around tournaments and predictions. We therefore need to model the following business entities:
 
-- les utilisateurs et leurs rôles ;
-- les jeux supportés ;
-- les tournois ;
-- les équipes et leurs membres ;
-- les phases et formats de compétition ;
-- les matchs et leurs résultats ;
-- les pronostics du public ;
-- les questions Pick’em et leurs réponses ;
-- les classements.
+- users and their roles;
+- supported games;
+- tournaments;
+- teams and their members;
+- competition stages and formats;
+- matches and their results;
+- public predictions;
+- Pick’em questions and their answers;
+- leaderboards.
 
-## Décision
+## Decision
 
-Nous allons structurer le modèle de données autour de domaines métier distincts :
+We will structure the data model around distinct business domains:
 
-- utilisateurs et rôles ;
-- jeux et tournois ;
-- équipes et participants ;
-- étapes / phases de tournoi ;
-- matchs et résultats ;
-- pronostics sur les matchs ;
-- Pick’em personnalisé ;
-- classements calculés à partir des résultats.
+- users and roles;
+- games and tournaments;
+- teams and participants;
+- tournament stages;
+- matches and results;
+- match predictions;
+- custom Pick’em questions;
+- leaderboards calculated from results.
 
-La base sera relationnelle, avec Prisma comme source de vérité du schéma.
+The database will be relational, with Prisma as the source of truth for the schema.
 
-## Modèle cible (deuxième idée)
+## Target Model (Second Draft)
 
-Le schéma ci-dessous est un premier modèle métier qui peut être modifié dans le futur :
+The schema below is an initial business model that may be changed in the future:
 
 ```prisma
 generator client {
@@ -227,40 +227,40 @@ model PickEmChoice {
 }
 ```
 
-## Pourquoi ce modèle
+## Rationale
 
-- il correspond bien aux règles du produit : tournois, équipes, matches, pronostics et Pick’em ;
-- il réduit le risque de faire un modèle trop générique ;
-- il donne une base de travail exploitable pour le MVP ;
-- il reste compréhensible et modifiable au fur et à mesure de l’avancement ;
-- il permet d’ajouter ensuite des fonctionnalités plus avancées (classements détaillés, inscriptions avec validation, notifications, etc.).
+- it fits the product's rules: tournaments, teams, matches, predictions, and Pick’em;
+- it reduces the risk of creating an overly generic model;
+- it provides a practical foundation for the MVP;
+- it remains understandable and easy to modify as the project progresses;
+- it allows more advanced features to be added later (detailed leaderboards, registrations with approval, notifications, etc.).
 
-## Conséquences
+## Consequences
 
-### Avantages
+### Advantages
 
-- les relations métier sont claires ;
-- la logique de tournoi et de pronostics est plus simple à implémenter ensuite ;
-- le schéma constitue une base de travail pour l’API, les pages admin et le dashboard public.
+- business relationships are clear;
+- tournament and prediction logic will be easier to implement;
+- the schema provides a foundation for the API, admin pages, and public dashboard.
 
-### Limites de cette première version
+### Limitations of This First Version
 
-- le modèle ne couvre pas encore les cas avancés (double élimination, round robin complexe, groupes privés, etc.) ;
-- les classements ne sont pas encore décrits comme entité séparée, ce qui pourra être ajouté plus tard si besoin ;
-- la gestion de données importées depuis start.gg devra être pensée séparément dans la couche de connecteurs.
+- the model does not yet cover advanced cases (double elimination, complex round-robin formats, private groups, etc.);
+- leaderboards are not yet represented as a separate entity, but can be added later if needed;
+- handling data imported from start.gg will need to be designed separately in the connector layer.
 
-## Évolution prévue
+## Future Evolution
 
-À mesure que le produit avance, ce modèle pourra évoluer pour inclure :
+As the product evolves, this model may be extended to include:
 
-- inscriptions ouvertes / liste d’attente ;
-- groupes privés entre amis ;
-- classements détaillés par tournoi ;
-- statuts de match plus avancés ;
-- modèles de Pick’em avec réponses multiples ;
-- connecteurs externes et cache de données importées ;
-- notifications et badges.
+- open registrations / waitlists;
+- private groups among friends;
+- detailed leaderboards per tournament;
+- more advanced match statuses;
+- Pick’em formats with multiple answers;
+- external connectors and a cache for imported data;
+- notifications and badges.
 
 ## Conclusion
 
-Le modèle de données doit refléter le cœur du produit, pas un exemple générique d’application. Cette version est un bon point d’entrée pour la construction fonctionnelle de EPIck’em et constitue une base cohérente pour les prochaines itérations.
+The data model should reflect the core of the product, not a generic application example. This version is a good starting point for building EPIck’em's functionality and provides a consistent foundation for future iterations.
