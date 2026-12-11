@@ -104,6 +104,17 @@ test("persists a five-team bracket and advances skipped teams", async () => {
             assert.equal(slots.length, 2);
             assert.ok(slots.every((slot) => slot.sourceMatchId !== null));
         }
+
+        for (const match of skippedMatches) {
+            const result = await db.orm.public.MatchResult.whereUnique({
+                matchId: match.id,
+            }).first();
+            const nextRoundSlot = await db.orm.public.MatchSlot.where({
+                sourceMatchId: match.id,
+            }).first();
+
+            assert.equal(nextRoundSlot?.teamId, result?.winnerTeamId);
+        }
     } finally {
         if (tournamentId) {
             const matches = await db.orm.public.Match.where({

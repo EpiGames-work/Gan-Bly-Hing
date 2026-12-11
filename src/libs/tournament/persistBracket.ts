@@ -40,6 +40,7 @@ export async function persistSingleEliminationBracket(stageId: string) {
 
         const rounds = generateSingleEliminationBracket(seededTeams);
         const matchIds = new Map<string, string>();
+        const skippedWinners: Array<{ matchId: string; teamId: string }> = [];
 
         for (const round of rounds) {
             for (const plannedMatch of round) {
@@ -89,7 +90,23 @@ export async function persistSingleEliminationBracket(stageId: string) {
                         matchId: match.id,
                         winnerTeamId: advancingTeam.teamId,
                     });
+                    skippedWinners.push({
+                        matchId: match.id,
+                        teamId: advancingTeam.teamId,
+                    });
                 }
+            }
+        }
+
+        for (const skippedWinner of skippedWinners) {
+            const nextRoundSlots = await tx.orm.public.MatchSlot.where({
+                sourceMatchId: skippedWinner.matchId,
+            }).all();
+
+            for (const slot of nextRoundSlots) {
+                await tx.orm.public.MatchSlot.whereUnique({
+                    id: slot.id,
+                }).update({ teamId: skippedWinner.teamId });
             }
         }
 
