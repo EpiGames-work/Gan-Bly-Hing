@@ -11,7 +11,7 @@ import { useLogin } from "@/hooks/auth/useLogin";
 
 export function LoginForm() {
     const { login, isPending, error, needsConfirmation } = useLogin({
-        redirectTo: "/",
+        redirectTo: "/tournaments",
     });
 
     async function onSubmit(e: FormEvent<HTMLFormElement>) {
