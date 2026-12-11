@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
 type Tournament = {
@@ -108,6 +109,12 @@ export function TournamentList() {
                               )
                             : "Date à définir"}
                     </p>
+                    <Link
+                        href={`/tournaments/${encodeURIComponent(tournament.id)}`}
+                        className="mt-5 inline-flex rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
+                    >
+                        Voir le tournoi
+                    </Link>
                 </article>
             ))}
         </div>
