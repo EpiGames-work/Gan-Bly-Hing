@@ -1,13 +1,11 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { TextField } from "@/components/ui/TextField";
 
 export function CreateTournamentForm() {
-    const router = useRouter();
     const [error, setError] = useState<string | null>(null);
     const [isPending, setIsPending] = useState(false);
 
@@ -28,6 +26,7 @@ export function CreateTournamentForm() {
                     gameName: form.get("gameName"),
                     description: form.get("description"),
                     startsAt: form.get("startsAt") || null,
+                    publishImmediately: form.get("publishImmediately") === "on",
                 }),
             });
             const result: unknown = await response.json();
@@ -43,9 +42,8 @@ export function CreateTournamentForm() {
                 setError(message);
                 return;
             }
-
             formElement.reset();
-            router.refresh();
+            window.location.reload();
         } catch {
             setError("Impossible de contacter le serveur.");
         } finally {
@@ -54,11 +52,7 @@ export function CreateTournamentForm() {
     }
 
     return (
-        <form
-            onSubmit={onSubmit}
-            className="space-y-4 rounded-xl border border-zinc-200 bg-white p-6 dark:border-zinc-800 dark:bg-zinc-950"
-        >
-            <h2 className="text-xl font-semibold">Créer un tournoi</h2>
+        <form onSubmit={onSubmit} className="space-y-4 p-6">
             {error && <Alert tone="error">{error}</Alert>}
             <TextField
                 label="Nom du tournoi"
@@ -85,6 +79,15 @@ export function CreateTournamentForm() {
                 name="startsAt"
                 type="datetime-local"
             />
+            <label className="flex items-center gap-2 text-sm">
+                <input
+                    type="checkbox"
+                    name="publishImmediately"
+                    defaultChecked
+                    className="size-4"
+                />
+                Publier dès la création (ouvrir les inscriptions)
+            </label>
             <Button type="submit" disabled={isPending}>
                 {isPending ? "Création..." : "Créer le tournoi"}
             </Button>

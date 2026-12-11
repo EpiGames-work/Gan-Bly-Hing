@@ -7,6 +7,38 @@ function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === "object" && value !== null;
 }
 
+export async function GET() {
+    try {
+        const rows = await db.orm.public.Tournament.where({
+            visibility: "PUBLIC",
+        })
+            .include("game")
+            .all();
+
+        const tournaments = rows
+            .filter(
+                (tournament) =>
+                    tournament.status !== "DRAFT" &&
+                    tournament.status !== "CANCELLED",
+            )
+            .map((tournament) => ({
+                id: tournament.id,
+                name: tournament.name,
+                status: tournament.status,
+                startsAt: tournament.startsAt?.toISOString() ?? null,
+                game: { name: tournament.game.name },
+            }));
+
+        return NextResponse.json({ tournaments });
+    } catch (error) {
+        console.error("Failed to fetch tournaments:", error);
+        return NextResponse.json(
+            { error: HttpStatusMsg.INTERNAL_SERVER_ERROR },
+            { status: HttpStatus.INTERNAL_SERVER_ERROR },
+        );
+    }
+}
+
 export async function POST(request: Request) {
     try {
         const user = await getCurrentUser();
@@ -32,7 +64,8 @@ export async function POST(request: Request) {
                 { status: HttpStatus.BAD_REQUEST },
             );
         }
-        const { name, gameName, description, startsAt } = body;
+        const { name, gameName, description, startsAt, publishImmediately } =
+            body;
         if (
             typeof name !== "string" ||
             name.trim().length < 3 ||
@@ -69,6 +102,12 @@ export async function POST(request: Request) {
             }
             startDate = new Date(startsAt);
         }
+        if (typeof publishImmediately !== "boolean") {
+            return NextResponse.json(
+                { error: "Choix de publication invalide" },
+                { status: HttpStatus.BAD_REQUEST },
+            );
+        }
         const tournament = await db.transaction(async (tx) => {
             const normalizedGameName = gameName.trim();
             const existingGame = await tx.orm.public.Game.whereUnique({
@@ -88,6 +127,7 @@ export async function POST(request: Request) {
                         ? description.trim() || null
                         : null,
                 startsAt: startDate,
+                status: publishImmediately ? "REGISTRATION_OPEN" : "DRAFT",
                 gameId: game.id,
                 organizerId: user.id,
             });
