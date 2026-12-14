@@ -8,7 +8,7 @@ import { getCurrentUser } from "@/libs/auth/session";
 export const metadata: Metadata = { title: "Sign in · Gan-Bly-Hing" };
 
 export default async function LoginPage() {
-    if (await getCurrentUser()) redirect("/");
+    if (await getCurrentUser()) redirect("/tournaments");
 
     return (
         <Card title="Sign in">
