@@ -66,3 +66,5 @@ Thumbs.db
 # Misc
 *.pem
 .history/
+flake.nix
+flake.lock

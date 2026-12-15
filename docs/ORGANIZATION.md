@@ -15,9 +15,13 @@ is structured.
 │   ├── CODEOWNERS
 │   └── pull_request_template.md
 ├── docs/                   # project documentation
+│   ├── ARCHITECTURE.md
 │   ├── COMMIT_CONVENTION.md
 │   ├── ORGANIZATION.md
-│   └── TECHNOLOGIES.md
+│   ├── TECHNOLOGIES.md
+│   └── adr/                # architecture decision records
+│       ├── 0001-stack-technique.md
+│       └── 0002-modele-donnees-tournoi.md
 ├── scripts/                # git hook helpers (commit message check / rewrite)
 ├── src/                    # the Next.js application (run every pnpm command from here)
 │   ├── app/                # App Router: pages, layout, globals.css (APIs go in app/api/)
@@ -33,7 +37,7 @@ is structured.
 │   ├── prisma.config.ts    # Prisma CLI configuration
 │   ├── biome.json
 │   └── package.json
-├── docker-compose.yml      # local PostgreSQL
+├── docker-compose.yml      # local PostgreSQL and Mailpit
 ├── lefthook.yml            # git hooks
 ├── CHANGELOG.md
 ├── CONTRIBUTING.md

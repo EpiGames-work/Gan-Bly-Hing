@@ -1,184 +1,274 @@
-# ADR 0002 — Modèle de données du cœur métier EPIck’em
+# ADR 0002 — EPIck’em Core Business Data Model
 
-- Status: In Progress
+- Status: Confirmed
 - Date: 2026-11-12
 
-## Contexte
+## Context
 
-Le produit central de EPIck’em repose sur une logique de tournoi et de pronostics. Il faut donc modéliser les objets métiers suivants :
+The core of EPIck’em is built around tournaments and predictions. We therefore need to model the following business entities:
 
-- les utilisateurs et leurs rôles ;
-- les jeux supportés ;
-- les tournois ;
-- les équipes et leurs membres ;
-- les phases et formats de compétition ;
-- les matchs et leurs résultats ;
-- les pronostics du public ;
-- les questions Pick’em et leurs réponses ;
-- les classements.
+- users and their roles;
+- supported games;
+- tournaments;
+- teams and their members;
+- competition stages and formats;
+- matches and their results;
+- public predictions;
+- Pick’em questions and their answers;
+- leaderboards.
 
-## Décision
+## Decision
 
-Nous allons structurer le modèle de données autour de domaines métier distincts :
+We will structure the data model around distinct business domains:
 
-- utilisateurs et rôles ;
-- jeux et tournois ;
-- équipes et participants ;
-- étapes / phases de tournoi ;
-- matchs et résultats ;
-- pronostics sur les matchs ;
-- Pick’em personnalisé ;
-- classements calculés à partir des résultats.
+- users and roles;
+- games and tournaments;
+- teams and participants;
+- tournament stages;
+- matches and results;
+- match predictions;
+- custom Pick’em questions;
+- leaderboards calculated from results.
 
-La base sera relationnelle, avec Prisma comme source de vérité du schéma.
+The database will be relational, with Prisma as the source of truth for the schema.
 
-## Modèle cible (deuxième idée)
+## Target Model (Second Draft)
 
-Le schéma ci-dessous est un premier modèle métier qui peut être modifié dans le futur :
+The schema below is an initial business model that may be changed in the future:
 
 ```prisma
-generator client {
-  provider = "prisma-client"
-  output   = "../lib/generated/prisma"
+native_enum UserRole {
+  ADMIN     = "ADMIN"
+  PLAYER    = "PLAYER"
+  SPECTATOR = "SPECTATOR"
 }
 
-datasource db {
-  provider = "postgresql"
+native_enum TournamentVisibility {
+    PUBLIC  = "PUBLIC"
+    PRIVATE = "PRIVATE"
 }
 
-enum UserRole {
-  ADMIN
-  PLAYER
-  SPECTATOR
+native_enum TournamentStatus {
+    DRAFT             = "DRAFT"
+    REGISTRATION_OPEN = "REGISTRATION_OPEN"
+    IN_PROGRESS       = "IN_PROGRESS"
+    COMPLETED         = "COMPLETED"
+    CANCELLED         = "CANCELLED"
 }
 
-enum TournamentVisibility {
-  PUBLIC
-  PRIVATE
+native_enum RegistrationStatus {
+    REGISTERED = "REGISTERED"
+    WITHDRAWN  = "WITHDRAWN"
 }
 
-enum StageType {
-  GROUP_STAGE
-  ELIMINATION
+native_enum StageFormat {
+    SINGLE_ELIMINATION = "SINGLE_ELIMINATION"
+    GROUP_STAGE        = "GROUP_STAGE"
 }
 
-enum MatchStatus {
-  SCHEDULED
-  LIVE
-  FINISHED
-  CANCELLED
+native_enum MatchStatus {
+    SCHEDULED = "SCHEDULED"
+    LIVE      = "LIVE"
+    COMPLETED = "COMPLETED"
+    SKIP      = "SKIP"
+    CANCELLED = "CANCELLED"
 }
 
 model User {
-  id                 String   @id @default(cuid())
-  email              String   @unique
-  username           String   @unique
-  role               UserRole @default(SPECTATOR)
-  passwordHash       String
-  confirmed          Boolean  @default(false)
-  deletionScheduledAt DateTime?
-  createdAt          DateTime @default(now())
-  updatedAt          DateTime @updatedAt
+  id                  String                        @id @onCreate(cuid(2))
+  email               String                        @unique
+  username            String                        @unique
+  role                pg.enum(UserRole)             @default("SPECTATOR")
+  passwordHash        String
+  confirmed           Boolean                       @default(false)
+  deletionScheduledAt DateTime(storage: timestamp)?
+  createdAt           DateTime(storage: timestamp)  @default(now())
+  updatedAt           temporal.UpdatedAt
 
-  tournaments Tournament[]
-  teams       TeamMember[]
-  predictions Prediction[]
-  sessions           Session[]
-  verificationToken  VerificationToken[]
+  sessions          Session[]
+  verificationToken VerificationToken[]
+
+  organizerTournaments Tournament[] @relation("TournamentOrganizer")
+  captainedTeams       Team[]       @relation("TeamCaptain")
+  teamMemberships      TeamMember[]
 
   @@index([deletionScheduledAt])
 }
 
+model Session {
+  id        String                       @id @onCreate(cuid(2))
+  token     String                       @unique
+  userId    String
+  user      User                         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime(storage: timestamp)
+  createdAt DateTime(storage: timestamp) @default(now())
+}
+
+model VerificationToken {
+  id        String                       @id @onCreate(cuid(2))
+  token     String                       @unique
+  userId    String
+  user      User                         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime(storage: timestamp)
+  createdAt DateTime(storage: timestamp) @default(now())
+}
+
 model Game {
-  id          String       @id @default(cuid())
-  name        String
-  description String?
-  tournaments Tournament[]
+    id          String       @id @onCreate(cuid(2))
+    name        String       @unique
+    description String?
+    tournaments Tournament[]
 }
 
 model Tournament {
-  id          String               @id @default(cuid())
-  name        String
-  description String?
-  visibility  TournamentVisibility @default(PUBLIC)
-  startsAt    DateTime?
-  endsAt      DateTime?
-  createdAt   DateTime             @default(now())
-  updatedAt   DateTime             @updatedAt
+    id          String                         @id @onCreate(cuid(2))
+    name        String
+    description String?
+    visibility  pg.enum(TournamentVisibility)  @default("PUBLIC")
+    status      pg.enum(TournamentStatus)      @default("DRAFT")
+    startsAt    DateTime(storage: timestamp)?
+    endsAt      DateTime(storage: timestamp)?
+    createdAt   DateTime                       @default(now())
+    updatedAt   temporal.UpdatedAt
 
-  game       Game   @relation(fields: [gameId], references: [id])
-  gameId     String
-  organizer  User   @relation(fields: [organizerId], references: [id])
-  organizerId String
+    gameId      String
+    game        Game   @relation(fields: [gameId], references: [id])
+    organizerId String
+    organizer   User   @relation("TournamentOrganizer", fields: [organizerId], references: [id])
 
-  stages     Stage[]
-  teams      Team[]
-  questions  PickEmQuestion[]
-}
-
-model Team {
-  id          String   @id @default(cuid())
-  name        String
-  tag         String?
-  createdAt   DateTime @default(now())
-
-  tournament  Tournament @relation(fields: [tournamentId], references: [id])
-  tournamentId String
-
-  members     TeamMember[]
-  homeMatches Match[]    @relation("HomeTeam")
-  onlineMatches Match[]    @relation("OnlineTeam")
+    registrations TournamentRegistration[]
+    stages        Stage[]
+//    questions     PickEmQuestion[]
 }
 
 model TeamMember {
-  id      String @id @default(cuid())
-  user    User   @relation(fields: [userId], references: [id])
-  userId  String
-  team    Team   @relation(fields: [teamId], references: [id])
-  teamId  String
+    id     String @id @onCreate(cuid(2))
+    userId String
+    teamId String
 
-  @@unique([userId, teamId])
+    user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+    team Team @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+    @@unique([userId, teamId])
+}
+
+model TournamentRegistration {
+    id           String @id @onCreate(cuid(2))
+    tournamentId String
+    teamId       String
+    seed         Int?
+    status       pg.enum(RegistrationStatus) @default("REGISTERED")
+    createdAt    DateTime @default(now())
+
+    tournament Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+    team       Team      @relation(fields: [teamId], references: [id])
+
+    @@unique([tournamentId, teamId])
+    @@unique([tournamentId, seed])
 }
 
 model Stage {
-  id          String   @id @default(cuid())
-  name        String
-  type        StageType
-  order       Int
+    id           String               @id @onCreate(cuid(2))
+    name         String
+    position     Int
+    format       pg.enum(StageFormat)
+    bestOf       Int                  @default(1)
+    tournamentId String
 
-  tournament  Tournament @relation(fields: [tournamentId], references: [id])
-  tournamentId String
+    tournament     Tournament            @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+    groups         TournamentGroup[]
+    matches        Match[]
+    qualifications StageQualification[]
 
-  matches     Match[]
+    @@unique([tournamentId, position])
+}
+
+model StageQualification {
+    id            String @id @onCreate(cuid(2))
+    groupId       String
+    targetStageId String
+    sourceRank    Int
+    targetSeed    Int
+
+    group       TournamentGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+    targetStage Stage           @relation(fields: [targetStageId], references: [id], onDelete: Cascade)
+
+    @@unique([groupId, sourceRank])
+    @@unique([targetStageId, targetSeed])
+}
+
+model TournamentGroup {
+    id       String @id @onCreate(cuid(2))
+    name     String
+    position Int
+    stageId  String
+
+    stage          Stage                @relation(fields: [stageId], references: [id], onDelete: Cascade)
+    matches        Match[]
+    qualifications StageQualification[]
+
+    @@unique([stageId, name])
+    @@unique([stageId, position])
 }
 
 model Match {
-  id          String      @id @default(cuid())
-  status      MatchStatus @default(SCHEDULED)
-  scheduledAt DateTime?
-  stage       Stage       @relation(fields: [stageId], references: [id])
-  stageId     String
+    id          String @id @onCreate(cuid(2))
+    roundNumber Int
+    position    Int
+    status      pg.enum(MatchStatus) @default("SCHEDULED")
+    scheduledAt DateTime(storage: timestamp)?
+    stageId     String
+    groupId     String?
 
-  homeTeam    Team        @relation("HomeTeam", fields: [homeTeamId], references: [id])
-  homeTeamId  String
-  onlineTeam    Team        @relation("OnlineTeam", fields: [onlineTeamId], references: [id])
-  onlineTeamId  String
+    stage       Stage            @relation(fields: [stageId], references: [id], onDelete: Cascade)
+    group       TournamentGroup? @relation(fields: [groupId], references: [id])
+    slots       MatchSlot[]      @relation("MatchSlots")
+    sourceSlots MatchSlot[]      @relation("SourceMatchSlots")
+    result      MatchResult?
+    predictions Prediction[]
 
-  result      MatchResult?
-  predictions Prediction[]
+    @@unique([stageId, roundNumber, position])
+}
+
+model MatchSlot {
+    id            String @id @onCreate(cuid(2))
+    matchId       String
+    slotNumber    Int
+    teamId        String?
+    sourceMatchId String?
+
+    match       Match  @relation("MatchSlots", fields: [matchId], references:[id], onDelete: Cascade)
+    team        Team?  @relation("SlotTeam", fields: [teamId], references: [id])
+    sourceMatch Match? @relation("SourceMatchSlots", fields: [sourceMatchId], references: [id])
+
+    @@unique([matchId, slotNumber])
 }
 
 model MatchResult {
-  id          String   @id @default(cuid())
-  match       Match    @relation(fields: [matchId], references: [id])
-  matchId     String   @unique
-  homeScore   Int?
-  onlineScore   Int?
-  winnerTeamId String?
-  notes       String?
+    id           String @id @onCreate(cuid(2))
+    matchId      String @unique
+    slot1Score   Int?
+    slot2Score   Int?
+    winnerTeamId String?
+    notes        String?
+
+    match      Match @relation(fields: [matchId], references: [id], onDelete: Cascade)
+    winnerTeam Team? @relation(fields: [winnerTeamId], references: [id])
 }
 
-model Prediction {
+model Team {
+    id        String @id @onCreate(cuid(2))
+    name      String
+    captainId String
+
+    captain       User                     @relation("TeamCaptain", fields: [captainId], references: [id])
+    members       TeamMember[]
+    registrations TournamentRegistration[]
+    matchSlot     MatchSlot[]              @relation("SlotTeam")
+    wonResults    MatchResult[]
+}
+
+ model Prediction {
   id        String   @id @default(cuid())
   user      User     @relation(fields: [userId], references: [id])
   userId    String
@@ -189,78 +279,61 @@ model Prediction {
   createdAt DateTime @default(now())
 
   @@unique([userId, matchId])
-}
+ }
 
-model Session {
-  id        String   @id @default(cuid())
-  token     String   @unique
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  expiresAt DateTime
-  createdAt DateTime @default(now())
-}
-
-model VerificationToken {
-  id        String   @id @default(cuid())
-  token     String   @unique
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  expiresAt DateTime
-  createdAt DateTime @default(now())
-}
-
-model PickEmQuestion {
+ model PickEmQuestion {
   id          String        @id @default(cuid())
   tournament  Tournament    @relation(fields: [tournamentId], references: [id])
   tournamentId String
   question    String
   closesAt    DateTime?
   options     PickEmChoice[]
-}
+ }
 
-model PickEmChoice {
+ model PickEmChoice {
   id          String          @id @default(cuid())
   question    PickEmQuestion  @relation(fields: [questionId], references: [id])
   questionId  String
   label       String
   isCorrect   Boolean?
 }
+
 ```
 
-## Pourquoi ce modèle
+## Rationale
 
-- il correspond bien aux règles du produit : tournois, équipes, matches, pronostics et Pick’em ;
-- il réduit le risque de faire un modèle trop générique ;
-- il donne une base de travail exploitable pour le MVP ;
-- il reste compréhensible et modifiable au fur et à mesure de l’avancement ;
-- il permet d’ajouter ensuite des fonctionnalités plus avancées (classements détaillés, inscriptions avec validation, notifications, etc.).
+- it fits the product's rules: tournaments, teams, matches, predictions, and Pick’em;
+- it reduces the risk of creating an overly generic model;
+- it provides a practical foundation for the MVP;
+- it remains understandable and easy to modify as the project progresses;
+- it allows more advanced features to be added later (detailed leaderboards, registrations with approval, notifications, etc.).
 
-## Conséquences
+## Consequences
 
-### Avantages
+### Advantages
 
-- les relations métier sont claires ;
-- la logique de tournoi et de pronostics est plus simple à implémenter ensuite ;
-- le schéma constitue une base de travail pour l’API, les pages admin et le dashboard public.
+- business relationships are clear;
+- tournament and prediction logic will be easier to implement;
+- the schema provides a foundation for the API, admin pages, and public dashboard.
 
-### Limites de cette première version
+### Limitations of This First Version
 
-- le modèle ne couvre pas encore les cas avancés (double élimination, round robin complexe, groupes privés, etc.) ;
-- les classements ne sont pas encore décrits comme entité séparée, ce qui pourra être ajouté plus tard si besoin ;
-- la gestion de données importées depuis start.gg devra être pensée séparément dans la couche de connecteurs.
+- the model does not yet cover advanced cases (double elimination, complex round-robin formats, private groups, etc.);
+- leaderboards are not yet represented as a separate entity, but can be added later if needed;
+- handling data imported from start.gg will need to be designed separately in the connector layer.
 
-## Évolution prévue
+## Future Evolution
 
-À mesure que le produit avance, ce modèle pourra évoluer pour inclure :
+As the product evolves, this model may be extended to include:
 
-- inscriptions ouvertes / liste d’attente ;
-- groupes privés entre amis ;
-- classements détaillés par tournoi ;
-- statuts de match plus avancés ;
-- modèles de Pick’em avec réponses multiples ;
-- connecteurs externes et cache de données importées ;
-- notifications et badges.
+- open registrations / waitlists;
+- private groups among friends;
+- detailed leaderboards per tournament;
+- more advanced match statuses;
+- Pick’em formats with multiple answers;
+- external connectors and a cache for imported data;
+- notifications and badges.
 
 ## Conclusion
 
-Le modèle de données doit refléter le cœur du produit, pas un exemple générique d’application. Cette version est un bon point d’entrée pour la construction fonctionnelle de EPIck’em et constitue une base cohérente pour les prochaines itérations.
+The data model should reflect the core of the product, not a generic application example. This version is a good starting point for building EPIck’em's functionality and provides a consistent foundation for future iterations.

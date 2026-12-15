@@ -28,6 +28,7 @@ Step-by-step setup and daily commands: [CONTRIBUTING.md](CONTRIBUTING.md).
 - **CI (GitHub Actions):**
     - 'CI' runs on every PR (and on pushes to `main` and `dev`): lint, typecheck, build, Prisma contract drift.
     - 'Hygiene' runs on every PR: commit convention and conflict markers.
+- **Architecture:** see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 - **Repository structure and naming rules:** see [docs/ORGANIZATION.md](docs/ORGANIZATION.md).
 - **Commit convention:** see [docs/COMMIT_CONVENTION.md](docs/COMMIT_CONVENTION.md).
 - **Contributing guide:** see [CONTRIBUTING.md](CONTRIBUTING.md) (setup, commit hooks, daily workflow).
